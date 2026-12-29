@@ -270,7 +270,7 @@ internal class Popup: PopupWrapper {
                         state: s.popupState
                     )
                     btn.identifier = NSUserInterfaceItemIdentifier(rawValue: s.key)
-                    section.add(PreferencesRow(localizedString(s.name), component: btn))
+                    section.add(PreferencesRow(s.displayLabel.preference, component: btn))
                 }
             }
             self.settingsView.addArrangedSubview(section)
@@ -385,7 +385,10 @@ internal class ValueSensorView: NSStackView {
     public init(_ sensor: Sensor_p, width: CGFloat, toggleable: Bool = true, callback: @escaping (() -> Void)) {
         self.callback = callback
         self.isToggleable = toggleable
-        super.init(frame: NSRect(x: 0, y: 0, width: width, height: 22))
+        let label = sensor.displayLabel
+        let labelWidth = width - 84
+        let height: CGFloat = label.needsTwoLines(width: labelWidth) ? 38 : 22
+        super.init(frame: NSRect(x: 0, y: 0, width: width, height: height))
         
         self.wantsLayer = true
         self.orientation = .horizontal
@@ -393,8 +396,9 @@ internal class ValueSensorView: NSStackView {
         self.spacing = 0
         self.layer?.cornerRadius = 3
         
-        self.labelView.stringValue = sensor.name
-        self.labelView.toolTip = sensor.key
+        label.apply(to: self.labelView, width: labelWidth, key: sensor.key)
+        self.labelView.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        self.valueView.setContentCompressionResistancePriority(.required, for: .horizontal)
         self.valueView.stringValue = sensor.formattedValue
         
         self.addArrangedSubview(self.labelView)
@@ -402,7 +406,7 @@ internal class ValueSensorView: NSStackView {
         
         if self.isToggleable {
             self.addTrackingArea(NSTrackingArea(
-                rect: NSRect(x: 0, y: 0, width: self.frame.width, height: 22),
+                rect: self.bounds,
                 options: [NSTrackingArea.Options.activeAlways, NSTrackingArea.Options.mouseEnteredAndExited, NSTrackingArea.Options.activeInActiveApp],
                 owner: self,
                 userInfo: nil
@@ -410,7 +414,7 @@ internal class ValueSensorView: NSStackView {
         }
         
         NSLayoutConstraint.activate([
-            self.labelView.heightAnchor.constraint(equalToConstant: 16),
+            self.labelView.heightAnchor.constraint(equalToConstant: height - 6),
             self.heightAnchor.constraint(equalToConstant: self.bounds.height)
         ])
     }
@@ -494,7 +498,10 @@ private class FanSpeedView: NSStackView {
     
     init(_ fan: Fan, width: CGFloat, format: FanValue) {
         let inset = fan.isComputed ? FanSpeedView.verticalInset : 0
-        super.init(frame: NSRect(x: 0, y: 0, width: width, height: 16 + 2*inset))
+        let label = fan.displayLabel
+        let labelWidth = (width - 110) / 2
+        let height: CGFloat = label.needsTwoLines(width: labelWidth) ? 32 : 16
+        super.init(frame: NSRect(x: 0, y: 0, width: width, height: height + 2*inset))
         self.widthAnchor.constraint(equalToConstant: self.frame.width).isActive = true
         self.heightAnchor.constraint(equalToConstant: self.frame.height).isActive = true
         self.orientation = .horizontal
@@ -503,10 +510,9 @@ private class FanSpeedView: NSStackView {
         self.distribution = .fillEqually
         self.spacing = 0
         
-        let nameField: NSTextField = TextView()
-        nameField.stringValue = fan.name
-        nameField.toolTip = fan.key
+        let nameField = TextView()
         nameField.cell?.truncatesLastVisibleLine = true
+        label.apply(to: nameField, width: labelWidth, key: fan.key)
         
         self.valueField.font = NSFont.systemFont(ofSize: 13, weight: .regular)
         self.valueField.alignment = .trailing

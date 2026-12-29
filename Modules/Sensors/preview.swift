@@ -184,7 +184,7 @@ internal class Preview: PreviewWrapper {
             title.isEnabled = false
             selector.menu?.addItem(title)
             for reading in group.readings {
-                let item = NSMenuItem(title: reading.sensor.name, action: nil, keyEquivalent: "")
+                let item = NSMenuItem(title: reading.label.title, action: nil, keyEquivalent: "")
                 item.representedObject = reading.sensor.key
                 item.indentationLevel = 1
                 selector.menu?.addItem(item)
@@ -225,7 +225,13 @@ private class TemperatureView: NSView {
     private let valueField = ValueField(size: 24)
     private let rangeField = LabelField(size: 11)
     
-    var reading: SensorReading?
+    var reading: SensorReading? {
+        didSet {
+            guard let reading else { return }
+            reading.label.apply(to: self.titleField, width: 144, key: reading.sensor.key)
+            self.titleField.alignment = .center
+        }
+    }
     
     public init(separator: Bool) {
         super.init(frame: .zero)
@@ -260,7 +266,6 @@ private class TemperatureView: NSView {
     
     public func update() {
         guard let reading = self.reading else { return }
-        self.titleField.stringValue = reading.sensor.name
         self.valueField.stringValue = reading.sensor.formattedPopupValue
         self.rangeField.stringValue = "\(localizedString("Min")) \(reading.format(reading.minimum))    \(localizedString("Max")) \(reading.format(reading.maximum))"
     }
@@ -275,6 +280,8 @@ private struct ReadingGroup {
 
 private final class SensorReading: Equatable {
     private(set) var sensor: Sensor_p
+    let label: SensorLabel
+    static let nameWidth: CGFloat = 196
     private(set) var minimum: Double
     private(set) var maximum: Double
     let history = LineChartData(capacity: 600)
@@ -283,6 +290,7 @@ private final class SensorReading: Equatable {
     
     init(_ sensor: Sensor_p) {
         self.sensor = sensor
+        self.label = sensor.displayLabel
         self.minimum = sensor.previewValue
         self.maximum = sensor.previewValue
     }
@@ -316,7 +324,8 @@ private class SensorListView: NSStackView, NSTableViewDataSource, NSTableViewDel
         var height: CGFloat {
             switch self {
             case .group: return 30
-            case .sensor: return 26
+            case .sensor(let reading):
+                return reading.label.needsTwoLines(width: SensorReading.nameWidth) ? 40 : 26
             case .chart(let reading): return reading.sensor.type == .fan ? 98 : 138
             case .empty: return 52
             }
@@ -423,7 +432,7 @@ private class SensorListView: NSStackView, NSTableViewDataSource, NSTableViewDel
         for group in self.groups {
             var readings = group.readings
             if !query.isEmpty && !group.title.localizedCaseInsensitiveContains(query) {
-                readings = readings.filter { $0.sensor.name.localizedCaseInsensitiveContains(query) }
+                readings = readings.filter { $0.label.title.localizedCaseInsensitiveContains(query) }
             }
             guard !readings.isEmpty else { continue }
             if let column = self.sortColumn {
@@ -564,8 +573,8 @@ private class SensorCell: NSTableCellView {
             row.centerYAnchor.constraint(equalTo: self.centerYAnchor)
         ])
         
-        let name = LabelField(reading.sensor.name)
-        name.toolTip = reading.sensor.key
+        let name = LabelField()
+        reading.label.apply(to: name, width: SensorReading.nameWidth, key: reading.sensor.key)
         name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         if expanded { name.textColor = .labelColor }
         row.addArrangedSubview(name)

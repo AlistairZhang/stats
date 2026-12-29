@@ -145,8 +145,9 @@ internal class Settings: NSStackView, Settings_v {
                         state: s.state
                     )
                     btn.identifier = NSUserInterfaceItemIdentifier(rawValue: s.key)
-                    section.add(PreferencesRow(localizedString(s.name), component: btn))
-                    buttonList.append(KeyValue_t(key: s.key, value: "\(localizedString(typ.rawValue)) - \(s.name)"))
+                    let label = s.displayLabel
+                    section.add(PreferencesRow(label.preference, component: btn))
+                    buttonList.append(KeyValue_t(key: s.key, value: "\(localizedString(typ.rawValue)) - \(label.title)"))
                 }
             }
             
