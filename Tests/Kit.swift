@@ -10,9 +10,35 @@
 //
 
 import XCTest
-import Kit
+@testable import Kit
 
 class KitTests: XCTestCase {
+    func testTemperatureBands() {
+        let colors = TemperatureColors()
+        XCTAssertEqual(colors.color(for: 59), .green)
+        XCTAssertEqual(colors.color(for: 60), .green)
+        XCTAssertEqual(colors.color(for: 60.4), .green)
+        XCTAssertEqual(colors.color(for: 61), .orange)
+        XCTAssertEqual(colors.color(for: 80), .orange)
+        XCTAssertEqual(colors.color(for: 81), .red)
+        XCTAssertNil(colors.color(for: nil))
+        XCTAssertNil(colors.color(for: .nan))
+    }
+
+    func testCustomTemperatureBands() {
+        var colors = TemperatureColors(lower: 45, upper: 65)
+        colors.cool = .secondBlue
+        colors.warm = .yellow
+        colors.hot = .pink
+        XCTAssertEqual(colors.color(for: 45), .systemBlue)
+        XCTAssertEqual(colors.color(for: 46), .yellow)
+        XCTAssertEqual(colors.color(for: 65), .yellow)
+        XCTAssertEqual(colors.color(for: 66), .systemPink)
+        colors.setLimits(lower: 70, upper: 50)
+        XCTAssertLessThan(colors.lower, colors.upper)
+        XCTAssertEqual(TemperatureColors(lower: 80, upper: 60).lower, 60)
+    }
+
     func testIsNewestVersion_release() throws {
         XCTAssertFalse(isNewestVersion(currentVersion: "v2.11.0", latestVersion: "v2.11.0"))
         XCTAssertTrue(isNewestVersion(currentVersion: "v2.11.0", latestVersion: "v2.11.1"))

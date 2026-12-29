@@ -25,6 +25,8 @@
 			<true/>
 			<key>Title</key>
 			<string>Sensor</string>
+			<key>Temperature colors</key>
+			<true/>
 			<key>Preview</key>
 			<dict>
 				<key>Value</key>

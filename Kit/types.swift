@@ -222,6 +222,8 @@ public struct SColor: KeyValue_p, Equatable {
 
 extension SColor: CaseIterable {
     public static var utilization: SColor { SColor(key: "utilization", value: "Based on utilization", additional: NSColor.black) }
+    // Opt in from the Sensors Mini widget only. Other widgets use allCases.
+    static var temperature: SColor { SColor(key: "temperature", value: "Temperature", additional: NSColor.black) }
     public static var pressure: SColor { SColor(key: "pressure", value: "Based on pressure", additional: NSColor.black) }
     public static var cluster: SColor { SColor(key: "cluster", value: "Based on cluster", additional: NSColor.controlAccentColor) }
     
@@ -278,6 +280,7 @@ extension SColor: CaseIterable {
     }
     
     public static func fromString(_ key: String, defaultValue: SColor = .systemAccent) -> SColor {
+        if key == SColor.temperature.key { return .temperature }
         if let color = SColor.allCases.first(where: { $0.key == key }) {
             return color
         }

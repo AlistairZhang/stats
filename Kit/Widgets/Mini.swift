@@ -18,6 +18,9 @@ public class Mini: WidgetWrapper {
     
     private var colors: [SColor] = SColor.allCases
     
+    private var temperatureColors: TemperatureColors?
+    private weak var temperatureSettings: TemperatureColorSettings?
+    private var _temperatureCelsius: Double?
     private var _value: Double = 0
     private var _pressureLevel: RAMPressure = .normal
     private var _colorZones: colorZones = (0.6, 0.8)
@@ -60,6 +63,10 @@ public class Mini: WidgetWrapper {
             if let unsupportedColors = configuration["Unsupported colors"] as? [String] {
                 self.colors = self.colors.filter{ !unsupportedColors.contains($0.key) }
             }
+            if configuration["Temperature colors"] as? Bool == true {
+                self.colors.insert(.temperature, at: 0)
+                self.temperatureColors = TemperatureColors.load()
+            }
             if let color = configuration["Color"] as? String {
                 if let defaultColor = self.colors.first(where: { $0.key == color }) {
                     self.colorState = defaultColor
@@ -93,12 +100,14 @@ public class Mini: WidgetWrapper {
         super.draw(dirtyRect)
         
         var value: Double = 0
+        var celsius: Double?
         var pressureLevel: RAMPressure = .normal
         var colorZones: colorZones = (0.6, 0.8)
         var label: String = ""
         var suffix: String = ""
         self.queue.sync {
             value = self._value
+            celsius = self._temperatureCelsius
             pressureLevel = self._pressureLevel
             colorZones = self._colorZones
             label = self._label
@@ -130,6 +139,9 @@ public class Mini: WidgetWrapper {
         switch self.colorState {
         case .systemAccent: color = .controlAccentColor
         case .utilization: color = value.usageColor(zones: colorZones, reversed: self.title == "BAT")
+        case .temperature:
+            // Power, current and fan readings have no temperature band.
+            color = self.temperatureColors?.color(for: celsius) ?? value.usageColor(zones: colorZones)
         case .pressure: color = pressureLevel.pressureColor()
         case .monochrome: color = (self.isDarkMode ? NSColor.white : NSColor.black)
         default: color = self.colorState.additional as? NSColor ?? .controlAccentColor
@@ -141,16 +153,19 @@ public class Mini: WidgetWrapper {
             NSAttributedString.Key.paragraphStyle: style
         ]
         let rect = CGRect(x: origin.x, y: origin.y, width: self.width - (Constants.Widget.margin.x*2), height: valueSize+1)
-        let str = NSAttributedString.init(string: "\(Int(value.rounded(toPlaces: 2) * 100))\(suffix)", attributes: stringAttributes)
+        let number = celsius == nil ? Int(value.rounded(toPlaces: 2) * 100) : Int((value * 100).rounded())
+        let str = NSAttributedString.init(string: "\(number)\(suffix)", attributes: stringAttributes)
         str.draw(with: rect)
         
         self.setWidth(self.width)
     }
     
-    public func setValue(_ newValue: Double) {
+    public func setValue(_ newValue: Double, temperatureCelsius: Double? = nil) {
+        let degrees = temperatureCelsius?.rounded(.toNearestOrEven)
         let updated = self.queue.sync { () -> Bool in
-            guard self._value != newValue else { return false }
+            guard self._value != newValue || self._temperatureCelsius != degrees else { return false }
             self._value = newValue
+            self._temperatureCelsius = degrees
             return true
         }
         guard updated else { return }
@@ -233,12 +248,22 @@ public class Mini: WidgetWrapper {
             ))
         ]))
         
+        if let palette = self.temperatureColors {
+            let settings = TemperatureColorSettings(palette) { [weak self] updated in
+                self?.temperatureColors = updated
+                self?.needsDisplay = true
+            }
+            self.temperatureSettings = settings
+            view.addArrangedSubview(settings)
+            settings.isHidden = self.colorState != .temperature
+        }
         return view
     }
-    
+
     @objc private func toggleColor(_ sender: NSMenuItem) {
         guard let key = sender.representedObject as? String else { return }
         self.colorState = SColor.fromString(key, defaultValue: self.colorState)
+        self.temperatureSettings?.isHidden = self.colorState != .temperature
         Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_color", value: self.colorState.key)
         self.display()
     }

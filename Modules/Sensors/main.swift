@@ -126,7 +126,8 @@ public class Sensors: Module {
                     if value > 999 {
                         unit = ""
                     }
-                    widget.setValue(value)
+                    let celsius = active.type == .temperature ? active.value : nil
+                    widget.setValue(value, temperatureCelsius: celsius)
                     widget.setSuffix(unit)
                 }
             case let widget as StackWidget:
