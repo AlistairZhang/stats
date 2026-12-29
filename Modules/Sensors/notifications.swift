@@ -69,7 +69,7 @@ class Notifications: NotificationsWrapper {
                         selected: s.notificationThreshold
                     )
                     btn.identifier = NSUserInterfaceItemIdentifier(rawValue: s.key)
-                    section.add(PreferencesRow(localizedString(s.name), component: btn))
+                    section.add(PreferencesRow(s.displayLabel.preference, component: btn))
                 }
             }
             self.addArrangedSubview(section)
@@ -82,7 +82,7 @@ class Notifications: NotificationsWrapper {
         
         for s in sensors {
             if let threshold = Double(s.notificationThreshold) {
-                let subtitle = localizedString("\(localizedString(s.name)): \(s.formattedPopupValue)")
+                let subtitle = "\(s.displayLabel.preference): \(s.formattedPopupValue)"
                 self.checkDouble(id: s.key, value: s.value, threshold: threshold, title: title, subtitle: subtitle)
             }
         }
